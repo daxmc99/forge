@@ -3671,16 +3671,18 @@ public class AiController {
             // wait only for what is left of the shared deadline (not a fresh full timeout per call)
             return future.get(Math.max(0, deadlineNanos - System.nanoTime()), TimeUnit.NANOSECONDS);
         } catch (InterruptedException | ExecutionException | TimeoutException e) {
-            e.printStackTrace();
-            if (e instanceof TimeoutException) {
-                // log where the eval thread currently is - each timeout doubles as a
-                // profiler sample for diagnosing remaining AI slowdowns from user logs
-                StringBuilder sb = new StringBuilder("AI eval thread at timeout:");
-                StackTraceElement[] evalStack = t.getStackTrace();
-                for (int i = 0; i < Math.min(30, evalStack.length); i++) {
-                    sb.append("\n\tat ").append(evalStack[i]);
+            if (!(e instanceof TimeoutException) || !Boolean.getBoolean("forge.aiTimeoutQuiet")) {
+                e.printStackTrace();
+                if (e instanceof TimeoutException) {
+                    // log where the eval thread currently is - each timeout doubles as a
+                    // profiler sample for diagnosing remaining AI slowdowns from user logs
+                    StringBuilder sb = new StringBuilder("AI eval thread at timeout:");
+                    StackTraceElement[] evalStack = t.getStackTrace();
+                    for (int i = 0; i < Math.min(30, evalStack.length); i++) {
+                        sb.append("\n\tat ").append(evalStack[i]);
+                    }
+                    System.out.println(sb);
                 }
-                System.out.println(sb);
             }
             // ask the eval thread to exit at the next SpellAbility check first: a brutal
             // Thread.stop() mid-evaluation can leave partially mutated shared state behind

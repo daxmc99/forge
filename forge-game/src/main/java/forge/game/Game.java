@@ -56,6 +56,7 @@ import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 
 import java.util.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
 
 /**
@@ -98,8 +99,20 @@ public class Game {
     private final EventBus events = new EventBus("game events");
     private final GameLog gameLog = new GameLog();
 
+    private static int defaultAiTimeout() {
+        final String prop = System.getProperty("forge.aiTimeout");
+        if (prop != null && !prop.isBlank()) {
+            try {
+                return Math.max(1, Integer.parseInt(prop.trim()));
+            } catch (NumberFormatException ignored) {
+                // fall back to default
+            }
+        }
+        return 5;
+    }
+
     private final Zone stackZone = new Zone(ZoneType.Stack, this);
-    public int AI_TIMEOUT = 5;
+    public int AI_TIMEOUT = defaultAiTimeout();
     // Whether heuristic AI players may refine their main phase choices with flat Monte Carlo rollouts.
     // False here on purpose: it is really set by the Match/Preferences (MATCH_AI_FLAT_MONTE_CARLO, default true),
     // and games copied for AI simulation never inherit it, so rollouts cannot recurse into themselves.
@@ -158,6 +171,7 @@ public class Game {
     public final GameAction action;
     private final Match match;
     private GameStage age = GameStage.BeforeMulligan;
+    private final AtomicBoolean gameOverStamped = new AtomicBoolean(false);
     private GameOutcome outcome;
     private DrawOffer drawOffer;
 
@@ -611,8 +625,8 @@ public class Game {
     }
 
     public synchronized void setGameOver(GameEndReason reason) {
-        // early exit in case many events causing a game over have fired
-        if (isGameOver()) {
+        // early exit in case many events or a timeout race cause game over to fire more than once
+        if (isGameOver() || !gameOverStamped.compareAndSet(false, true)) {
             return;
         }
 
@@ -1560,7 +1574,7 @@ public class Game {
     }
 
     public int getAITimeout() {
-        return AI_TIMEOUT;
+        return Math.max(1, AI_TIMEOUT);
     }
     public boolean getAIFlatMonteCarlo() {
         return AI_FLAT_MONTE_CARLO;

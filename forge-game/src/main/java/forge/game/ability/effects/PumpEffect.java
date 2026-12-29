@@ -252,14 +252,21 @@ public class PumpEffect extends SpellAbilityEffect {
                 sb.append(tgts.size() > 1 ? "them " : "it ");
             }
 
-            final int atk = AbilityUtils.calculateAmount(sa.getHostCard(), sa.getParam("NumAtt"), sa, true);
-            final int def = AbilityUtils.calculateAmount(sa.getHostCard(), sa.getParam("NumDef"), sa, true);
+            final String numAtt = sa.getParam("NumAtt");
+            final String numDef = sa.getParam("NumDef");
+            final boolean attMult = "Double".equals(numAtt) || "Triple".equals(numAtt);
+            final boolean defMult = "Double".equals(numDef) || "Triple".equals(numDef);
 
-            boolean gets = sa.hasParam("NumAtt") || sa.hasParam("NumDef");
+            final int atk = (numAtt != null && !attMult) ? AbilityUtils.calculateAmount(sa.getHostCard(), numAtt, sa, true) : 0;
+            final int def = (numDef != null && !defMult) ? AbilityUtils.calculateAmount(sa.getHostCard(), numDef, sa, true) : 0;
+
+            final boolean hasNumericPump = (numAtt != null && !attMult) || (numDef != null && !defMult);
+            final boolean hasMultPump = attMult || defMult;
+            boolean gets = hasNumericPump || hasMultPump;
             boolean gains = !keywords.isEmpty();
 
             final boolean plural = tgts.size() > 1;
-            if (gets) {
+            if (hasNumericPump) {
                 sb.append(plural ? "get " : "gets ");
                 if (atk != 0) {
                     sb.append(atk > 0 ? "+" : "").append(atk).append("/");
@@ -271,7 +278,33 @@ public class PumpEffect extends SpellAbilityEffect {
                 } else {
                     sb.append(atk < 0 ? "-" : "+").append(def).append(" ");
                 }
-                sb.append(gains ? (plural ? "and gain " : "and gains ") : "");
+            }
+            if (hasMultPump) {
+                if (hasNumericPump) {
+                    sb.append("and ");
+                }
+                final String possessive = plural ? "their " : "its ";
+                if (attMult && defMult && numAtt.equals(numDef)) {
+                    sb.append(numAtt.toLowerCase()).append(plural ? " " : "s ").append(possessive).append("power and toughness");
+                } else {
+                    if (attMult) {
+                        sb.append(numAtt.toLowerCase()).append(plural ? " " : "s ").append(possessive).append("power");
+                    }
+                    if (defMult) {
+                        if (attMult) {
+                            sb.append(" and ");
+                        }
+                        sb.append(numDef.toLowerCase()).append(plural ? " " : "s ").append(possessive).append("toughness");
+                    }
+                }
+            }
+            if (gets) {
+                if (gains) {
+                    if (hasMultPump) {
+                        sb.append(" ");
+                    }
+                    sb.append(plural ? "and gain " : "and gains ");
+                }
             } else if (gains) {
                 sb.append(plural ? "gain " : "gains ");
             }

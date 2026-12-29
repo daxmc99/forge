@@ -419,8 +419,10 @@ public class DrawAi extends SpellAbilityAi {
                 } else {
                     numCards = ComputerUtilCost.setMaxXValue(sa, ai, sa.isTrigger());
                     // try not to overdraw
-                    int safeDraw = Math.abs(Math.min(computerMaxHandSize - computerHandSize, computerLibrarySize - 3));
-                    if (source.isInstant() || source.isSorcery()) { safeDraw++; } // card will be spent
+                    int safeDraw = Math.max(0, Math.min(computerMaxHandSize - computerHandSize, computerLibrarySize - 3));
+                    if (safeDraw > 0 && (source.isInstant() || source.isSorcery()) && safeDraw < computerLibrarySize - 3) {
+                        safeDraw++; // card will be spent
+                    }
                     numCards = Math.min(numCards, safeDraw);
 
                     // assuming CostPayLife is the one with X
