@@ -1,5 +1,6 @@
 package forge.ai.ability;
 
+import com.google.common.collect.Iterables;
 import forge.ai.AiAbilityDecision;
 import forge.ai.AiAttackController;
 import forge.ai.AiPlayDecision;
@@ -9,11 +10,14 @@ import forge.game.card.Card;
 import forge.game.card.CardCollectionView;
 import forge.game.card.CardLists;
 import forge.game.player.Player;
+import forge.game.player.PlayerCollection;
+import forge.game.player.PlayerPredicates;
 import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
 import forge.util.collect.FCollection;
 
 import java.util.List;
+import java.util.Map;
 
 public class TwoPilesAi extends SpellAbilityAi {
     @Override
@@ -56,5 +60,14 @@ public class TwoPilesAi extends SpellAbilityAi {
         } else {
             return new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
         }
+    }
+
+    @Override
+    protected Player chooseSinglePlayer(Player ai, SpellAbility sa, Iterable<Player> options, Map<String, Object> params) {
+        final PlayerCollection opps = new PlayerCollection(options).filter(PlayerPredicates.isOpponentOf(ai));
+        if (!opps.isEmpty()) {
+            return opps.min(PlayerPredicates.compareByLife());
+        }
+        return Iterables.getFirst(options, null);
     }
 }

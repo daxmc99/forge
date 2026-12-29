@@ -9,10 +9,12 @@ import forge.game.card.Card;
 import forge.game.cost.Cost;
 import forge.game.cost.CostCollectEvidence;
 import forge.game.cost.CostForage;
+import forge.game.keyword.Keyword;
 import forge.game.player.Player;
 import forge.game.player.PlayerActionConfirmMode;
 import forge.game.spellability.SpellAbility;
 import forge.game.trigger.Trigger;
+import forge.game.zone.ZoneType;
 
 /**
  * {@code DB$ Nothing}, {@code DB$ Bookkeeping} and {@code DB$ EndOfTurn}: a mode name, a step that carries a cost or a
@@ -23,6 +25,10 @@ import forge.game.trigger.Trigger;
 public class NothingAi extends SpellAbilityAi {
     @Override
     protected AiAbilityDecision checkApiLogic(final Player ai, final SpellAbility sa) {
+        if (sa.isSpell() && sa.getHostCard().hasKeyword(Keyword.CASCADE)
+                && !ai.getCardsIn(ZoneType.Library).isEmpty()) {
+            return new AiAbilityDecision(100, AiPlayDecision.WillPlay);
+        }
         return new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
     }
 

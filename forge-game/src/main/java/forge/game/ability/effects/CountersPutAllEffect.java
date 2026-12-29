@@ -5,10 +5,12 @@ import forge.game.GameEntityCounterTable;
 import forge.game.ability.AbilityUtils;
 import forge.game.ability.SpellAbilityEffect;
 import forge.game.card.Card;
+import forge.game.card.CardCollection;
 import forge.game.card.CardCollectionView;
 import forge.game.card.CardLists;
 import forge.game.card.CounterType;
 import forge.game.player.Player;
+import forge.game.player.PlayerCollection;
 import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
 import forge.util.Lang;
@@ -71,7 +73,11 @@ public class CountersPutAllEffect extends SpellAbilityEffect  {
             } else if (pstr.equals("Owner")) {
                 placerPerCard = "Owner";
             } else {
-                placer = AbilityUtils.getDefinedPlayers(host, pstr, sa).get(0);
+                final PlayerCollection placers = AbilityUtils.getDefinedPlayers(host, pstr, sa);
+                if (placers.isEmpty()) {
+                    return;
+                }
+                placer = placers.get(0);
             }
         }
 
@@ -85,8 +91,11 @@ public class CountersPutAllEffect extends SpellAbilityEffect  {
             if (sa.hasParam("AmountByChosenMap")) {
                 final String[] parse = sa.getParam("AmountByChosenMap").split(" INDEX ");
                 final int index = parse.length > 1 ? Integer.parseInt(parse[1]) : 0;
-                if (index >= host.getChosenMap().get(placer).size()) continue;
-                final Card chosen = host.getChosenMap().get(placer).get(index);
+                final CardCollection chosenList = host.getChosenMap().get(placer);
+                if (chosenList == null || index >= chosenList.size()) {
+                    continue;
+                }
+                final Card chosen = chosenList.get(index);
                 counterAmount = AbilityUtils.xCount(chosen, parse[0], sa);
             }
             tgtCard.addCounter(type, counterAmount, placer, table);

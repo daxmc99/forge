@@ -105,6 +105,14 @@ public class CloneAi extends SpellAbilityAi {
                 CardCollectionView choices = CardLists.getValidCards(host.getGame().getCardsIn(choiceZone),
                         sa.getParam("Choices"), host.getController(), host, sa);
 
+                if (!mandatory && !copyIsNoCreature(sa)) {
+                    final Card cloneTarget = getCloneTarget(sa);
+                    final boolean isOpp = cloneTarget.getController().isOpponentOf(sa.getActivatingPlayer());
+                    if (!isOpp) {
+                        choices = ComputerUtilCard.filterOutFatalCopies(choices, aiPlayer, !host.isInZone(ZoneType.Battlefield));
+                    }
+                }
+
                 chance = !choices.isEmpty();
                 if (chance && copyIsNoCreature(sa) && !mandatory) {
                     boolean worth = false;
@@ -230,6 +238,15 @@ public class CloneAi extends SpellAbilityAi {
         // prevent loop of choosing copy of same card
         if (isVesuva) {
             options = CardLists.filter(options, CardPredicates.sharesNameWith(host).negate());
+        }
+
+        if (!isOpp && !copyIsNoCreature(sa)) {
+            final CardCollection viable = ComputerUtilCard.filterOutFatalCopies(options, ai, !host.isInZone(ZoneType.Battlefield));
+            if (!viable.isEmpty()) {
+                options = viable;
+            } else if (isOptional) {
+                return null;
+            }
         }
 
         if (copyIsNoCreature(sa)) {

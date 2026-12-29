@@ -27,12 +27,21 @@ public class  DamageAllAi extends SpellAbilityAi {
 
         int x = -1;
         final String damage = sa.getParam("NumDmg");
+        final String svar = sa.getSVar(damage);
         int dmg = AbilityUtils.calculateAmount(source, damage, sa);
-        if (damage.equals("X") && sa.getSVar(damage).equals("Count$Converge")) {
-        	dmg = ComputerUtilMana.getConvergeCount(sa, ai);
+        if (damage.equals("X") && svar.equals("Count$Converge")) {
+            dmg = ComputerUtilMana.getConvergeCount(sa, ai);
         }
-        if (damage.equals("X") && sa.getSVar(damage).equals("Count$xPaid")) {
+        if (damage.equals("X") && svar.equals("Count$xPaid")) {
             x = ComputerUtilCost.setMaxXValue(sa, ai, sa.isTrigger());
+        } else if (sa.isSpell() && source.isInZone(ZoneType.Hand)
+                && svar.startsWith("Count$ThisTurnCast")
+                && !svar.contains("!CastSaSource")
+                && !svar.contains("!wasCastFromYourHand")) {
+            dmg += 1;
+            if (source.hasKeyword(Keyword.CASCADE)) {
+                dmg += 1;
+            }
         }
         if (x == -1) {
             if (determineOppToKill(ai, sa, source, dmg) != null) {
